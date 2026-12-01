@@ -3,6 +3,12 @@ import { dedupeById, filterByCategory, filterByRadius, filterByTime, sortByTimeD
 import { geocodeOpenMeteo } from "./geo.js";
 import { MapView } from "./map-view.js";
 import { activeMetroAdapters, adapters, findNearestMetro } from "./sources/registry.js";
+import {
+  buildCoverageBanner,
+  buildEmptyFeedMessage,
+  formatRecordAge,
+  newestIncidentTime,
+} from "./status.js";
 
 const REFRESH_MS = 90_000;
 const DEFAULT_RADIUS = 5;
@@ -262,23 +268,22 @@ export class App {
     const nationwide = adapters.filter((a) => a.meta.id === "nws-alerts" || a.meta.id === "usgs-quakes");
     const toFetch = [...metros, ...nationwide];
 
-    if (!metros.length) {
-      const nearest = findNearestMetro(this.state.lat, this.state.lon);
-      const nearestText = nearest
-        ? ` Nearest covered metro: ${nearest.adapter.meta.coverageLabel} (about ${Math.round(nearest.distanceMiles)} mi).`
-        : "";
-      this.setBanner(
-        `No live local police/fire/EMS open-data source for your area yet.${nearestText} Nationwide weather and earthquake feeds may still appear.`,
-      );
-    } else {
-      this.setBanner(
-        `Monitoring ${metros.map((m) => m.meta.coverageLabel).join(", ")} near ${this.state.label || "your location"}.`,
-      );
-    }
+    this.setBanner(
+      buildCoverageBanner({
+        label: this.state.label,
+        lat: this.state.lat,
+        lon: this.state.lon,
+        metros,
+        nearest: metros.length ? null : findNearestMetro(this.state.lat, this.state.lon),
+      }),
+    );
 
     const results = await Promise.all(
       toFetch.map(async (adapter) => {
         const result = await adapter.fetchIncidents(ctx);
+        if (!result.newestRecordAt) {
+          result.newestRecordAt = newestIncidentTime(result.incidents || []);
+        }
         return { adapter, result };
       }),
     );
@@ -318,6 +323,11 @@ export class App {
       const fetchedAt = match?.result.fetchedAt
         ? new Date(match.result.fetchedAt).toLocaleTimeString()
         : "n/a";
+      const freshness = match?.result.newestRecordAt
+        ? formatRecordAge(match.result.newestRecordAt)
+        : active
+          ? "newest record age unknown"
+          : null;
       const li = this.doc.createElement("li");
       li.className = `source-card ${active ? "active" : "inactive"}`;
       li.innerHTML = `
@@ -325,6 +335,7 @@ export class App {
         <span>${adapter.meta.coverageLabel}</span>
         <span>Typical delay: ${adapter.meta.typicalDelay}</span>
         <span>${active ? `Active here · ${count} in window · fetched ${fetchedAt}` : "Not covering this location"}</span>
+        ${freshness ? `<span class="freshness">${escapeHtml(freshness)}</span>` : ""}
         ${err ? `<span class="error">Error: ${err}</span>` : ""}
         <a href="${adapter.meta.termsUrl}" target="_blank" rel="noopener noreferrer">Source / terms</a>
       `;
@@ -335,6 +346,9 @@ export class App {
       const match = results.find((r) => r.adapter.meta.id === id);
       if (!match) continue;
       const adapter = match.adapter;
+      const freshness = match.result.newestRecordAt
+        ? formatRecordAge(match.result.newestRecordAt)
+        : formatRecordAge(newestIncidentTime(match.result.incidents));
       const li = this.doc.createElement("li");
       li.className = "source-card active";
       li.innerHTML = `
@@ -342,6 +356,7 @@ export class App {
         <span>${adapter.meta.coverageLabel}</span>
         <span>Typical delay: ${adapter.meta.typicalDelay}</span>
         <span>${match.result.incidents.length} in window${match.result.error ? ` · Error: ${match.result.error}` : ""}</span>
+        <span class="freshness">${escapeHtml(freshness)}</span>
         <a href="${adapter.meta.termsUrl}" target="_blank" rel="noopener noreferrer">Source / terms</a>
       `;
       ul.appendChild(li);
@@ -376,9 +391,48 @@ export class App {
     if (!incidents.length) {
       const li = this.doc.createElement("li");
       li.className = "empty";
-      li.textContent = this.state.demoMode
-        ? "No demo incidents in the current filters."
-        : "No incidents in this radius and time window from active sources.";
+      const sourceSummaries = (this.state.sourceResults || [])
+        .filter((r) => r._meta && r._meta.id !== "nws-alerts" && r._meta.id !== "usgs-quakes")
+        .map((r) => ({
+          name: r._meta.name,
+          activeForLocation: !!r.activeForLocation,
+          inWindowCount: (r.incidents || []).filter((inc) => {
+            const t = Date.parse(inc.time);
+            return Number.isFinite(t) && t >= Date.now() - this.state.hours * 3600_000;
+          }).length,
+          newestRecordAt: r.newestRecordAt || newestIncidentTime(r.incidents || []),
+        }));
+      const message = this.doc.createElement("p");
+      message.className = "empty-message";
+      message.textContent = buildEmptyFeedMessage({
+        hours: this.state.hours,
+        demoMode: this.state.demoMode,
+        sourceSummaries,
+      });
+      li.appendChild(message);
+      if (!this.state.demoMode && this.state.hours < 720) {
+        const widen = this.doc.createElement("div");
+        widen.className = "empty-actions";
+        const oldestNeededMs = Math.max(
+          0,
+          ...sourceSummaries
+            .filter((s) => s.activeForLocation && s.newestRecordAt)
+            .map((s) => Date.now() - Date.parse(s.newestRecordAt)),
+        );
+        // If the newest known local record is older than 7 days, skip straight to 30 days.
+        const targetHours = this.state.hours < 168 && oldestNeededMs <= 7 * 86400_000 ? 168 : 720;
+        const btn = this.doc.createElement("button");
+        btn.type = "button";
+        btn.className = "btn";
+        btn.textContent = targetHours === 168 ? "Widen to 7 days" : "Widen to 30 days";
+        btn.addEventListener("click", () => {
+          this.state.hours = targetHours;
+          this.syncChipGroup("[data-hours]", "data-hours", String(this.state.hours));
+          this.onFilterChange();
+        });
+        widen.appendChild(btn);
+        li.appendChild(widen);
+      }
       ul.appendChild(li);
       return;
     }

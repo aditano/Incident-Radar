@@ -1,6 +1,7 @@
 import { bboxFromCenter, distanceMiles, roundCoord } from "../geo.js";
-import { normalizeIncident } from "../schema.js";
-import { fetchJson, socrataWhere } from "./http.js";
+import { normalizeIncident, toIsoTime } from "../schema.js";
+import { newestIncidentTime } from "../status.js";
+import { fetchJson, socrataNewestIso, socrataWhere } from "./http.js";
 
 /** @type {import('../types.js').SourceAdapter} */
 export const chicagoCrimes = {
@@ -21,7 +22,13 @@ export const chicagoCrimes = {
     const activeForLocation =
       distanceMiles(lat, lon, this.meta.center.lat, this.meta.center.lon) <= this.meta.coverageRadiusMiles;
     if (!activeForLocation) {
-      return { incidents: [], fetchedAt: new Date().toISOString(), error: null, activeForLocation: false };
+      return {
+        incidents: [],
+        fetchedAt: new Date().toISOString(),
+        error: null,
+        activeForLocation: false,
+        newestRecordAt: null,
+      };
     }
 
     const rLat = roundCoord(lat);
@@ -34,7 +41,8 @@ export const chicagoCrimes = {
       lonField: "longitude",
       bbox,
     })} AND latitude IS NOT NULL`;
-    const url = new URL("https://data.cityofchicago.org/resource/ijzp-q8t2.json");
+    const resourceUrl = "https://data.cityofchicago.org/resource/ijzp-q8t2.json";
+    const url = new URL(resourceUrl);
     url.searchParams.set("$where", where);
     url.searchParams.set("$order", "date DESC");
     url.searchParams.set("$limit", "500");
@@ -60,13 +68,28 @@ export const chicagoCrimes = {
           incidents.push(incident);
         }
       }
-      return { incidents, fetchedAt: new Date().toISOString(), error: null, activeForLocation: true };
+      let newestRecordAt = newestIncidentTime(incidents);
+      if (!newestRecordAt) {
+        const raw = await socrataNewestIso(resourceUrl, "date", {
+          signal,
+          where: "latitude IS NOT NULL",
+        });
+        newestRecordAt = raw ? toIsoTime(raw) || raw : null;
+      }
+      return {
+        incidents,
+        fetchedAt: new Date().toISOString(),
+        error: null,
+        activeForLocation: true,
+        newestRecordAt,
+      };
     } catch (err) {
       return {
         incidents: [],
         fetchedAt: new Date().toISOString(),
         error: err instanceof Error ? err.message : String(err),
         activeForLocation: true,
+        newestRecordAt: null,
       };
     }
   },

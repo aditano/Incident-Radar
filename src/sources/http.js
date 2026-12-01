@@ -49,6 +49,24 @@ export function socrataWhere({ timeField, sinceIso, latField, lonField, bbox }) 
 }
 
 /**
+ * Newest value of a Socrata time field (limit 1), or null.
+ * @param {string} resourceUrl
+ * @param {string} timeField
+ * @param {{ signal?: AbortSignal, where?: string }} [opts]
+ */
+export async function socrataNewestIso(resourceUrl, timeField, opts = {}) {
+  const url = new URL(resourceUrl);
+  url.searchParams.set("$select", timeField);
+  url.searchParams.set("$order", `${timeField} DESC`);
+  url.searchParams.set("$limit", "1");
+  if (opts.where) url.searchParams.set("$where", opts.where);
+  const rows = await fetchJson(url.toString(), { signal: opts.signal });
+  if (!Array.isArray(rows) || !rows.length) return null;
+  const value = rows[0]?.[timeField];
+  return value == null ? null : String(value);
+}
+
+/**
  * Classify fire/EMS call type text.
  * @param {string} typeText
  * @returns {'fire' | 'ems' | 'other'}
