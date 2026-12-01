@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="color-scheme" content="light dark" />
+    <meta
+      name="description"
+      content="Incident Radar shows nearby public police, fire and EMS activity on a map using open data. Not for emergencies."
+    />
+    <title>Incident Radar</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=Manrope:wght@700;800&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='28' fill='%231a3a4a'/%3E%3Ccircle cx='32' cy='32' r='10' fill='%23e85d04'/%3E%3C/svg%3E" />
+  </head>
+  <body>
+    <a class="skip-link" href="#incident-list">Skip to incident list</a>
+
+    <header class="site-header">
+      <div class="brand-block">
+        <p class="brand">Incident Radar</p>
+        <p class="tagline">Public safety activity near you, from open data</p>
+      </div>
+      <div class="header-actions">
+        <button type="button" id="btn-locate" class="btn primary">Use my location</button>
+        <button type="button" id="btn-search-toggle" class="btn" aria-expanded="false" aria-controls="search-panel">
+          Search place
+        </button>
+        <button type="button" id="btn-demo" class="btn demo" aria-pressed="false">Demo mode</button>
+      </div>
+    </header>
+
+    <div id="search-panel" class="search-panel" hidden>
+      <label for="place-query">City, neighborhood, or address</label>
+      <div class="search-row">
+        <input id="place-query" type="search" autocomplete="off" placeholder="Example: Seattle, WA" />
+        <button type="button" id="btn-search" class="btn primary">Search</button>
+      </div>
+      <ul id="search-results" class="search-results" role="listbox" aria-label="Search results"></ul>
+    </div>
+
+    <aside id="status-banner" class="status-banner" role="status" aria-live="polite">
+      Waiting for location…
+    </aside>
+
+    <section class="disclaimer" aria-label="Important disclaimer">
+      <strong>Not for emergencies.</strong> Call 911 for help. This site shows public open data that can be delayed,
+      incomplete, or wrong. It is not affiliated with any police, fire, or EMS agency.
+    </section>
+
+    <main class="layout">
+      <section class="map-panel" aria-label="Incident map">
+        <div id="map" role="application" aria-label="Interactive incident map"></div>
+        <div class="map-meta">
+          <span id="last-updated">Last updated: never</span>
+          <span id="refresh-state"></span>
+        </div>
+      </section>
+
+      <section class="side-panel" aria-label="Controls and incident feed">
+        <div class="controls" aria-label="Filters">
+          <fieldset>
+            <legend>Radius</legend>
+            <div class="chip-row" role="radiogroup" aria-label="Search radius">
+              <button type="button" class="chip" data-radius="1" aria-pressed="false">1 mi</button>
+              <button type="button" class="chip" data-radius="5" aria-pressed="true">5 mi</button>
+              <button type="button" class="chip" data-radius="10" aria-pressed="false">10 mi</button>
+              <button type="button" class="chip" data-radius="25" aria-pressed="false">25 mi</button>
+            </div>
+          </fieldset>
+
+          <fieldset>
+            <legend>Time window</legend>
+            <div class="chip-row" role="radiogroup" aria-label="Time window">
+              <button type="button" class="chip" data-hours="1" aria-pressed="false">1 h</button>
+              <button type="button" class="chip" data-hours="6" aria-pressed="false">6 h</button>
+              <button type="button" class="chip" data-hours="24" aria-pressed="true">24 h</button>
+            </div>
+          </fieldset>
+
+          <fieldset>
+            <legend>Categories</legend>
+            <div class="chip-row category-toggles">
+              <button type="button" class="chip cat-police" data-category="police" aria-pressed="true">Police</button>
+              <button type="button" class="chip cat-fire" data-category="fire" aria-pressed="true">Fire</button>
+              <button type="button" class="chip cat-ems" data-category="ems" aria-pressed="true">EMS</button>
+              <button type="button" class="chip cat-other" data-category="other" aria-pressed="true">Other</button>
+            </div>
+          </fieldset>
+        </div>
+
+        <section class="coverage" aria-labelledby="coverage-heading">
+          <h2 id="coverage-heading">Coverage for this area</h2>
+          <ul id="source-status" class="source-status"></ul>
+        </section>
+
+        <section class="feed" aria-labelledby="feed-heading">
+          <div class="feed-header">
+            <h2 id="feed-heading">Incidents</h2>
+            <span id="incident-count" class="muted">0</span>
+          </div>
+          <ul id="incident-list" class="incident-list" tabindex="0"></ul>
+        </section>
+      </section>
+    </main>
+
+    <details id="detail-drawer" class="detail-drawer">
+      <summary>Selected incident</summary>
+      <div id="detail-body" class="detail-body">
+        <p class="muted">Tap a marker or list item for details.</p>
+      </div>
+    </details>
+
+    <footer class="site-footer">
+      <p>
+        Location stays in your browser and is only sent as rounded query parameters to the public open-data APIs needed
+        for lookup. Nothing is stored on our server (there is no server). Manual search uses the Open-Meteo geocoding API.
+      </p>
+      <p>
+        Map tiles © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors.
+        Licensed under <a href="https://www.gnu.org/licenses/gpl-3.0.html">GPL v3</a>.
+        Early version / in progress.
+        <a href="https://github.com/aditano/Incident-Radar">Source</a>
+      </p>
+    </footer>
+
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>
