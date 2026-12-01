@@ -46,16 +46,27 @@ export function bboxFromCenter(lat, lon, radiusMiles) {
 }
 
 /**
+ * Build a disambiguated place label (include county/admin2 when present).
+ * @param {{ name?: string, admin1?: string, admin2?: string, country_code?: string, country?: string }} r
+ */
+export function formatGeocodeLabel(r) {
+  return [r.name, r.admin2, r.admin1, r.country_code || r.country].filter(Boolean).join(", ");
+}
+
+/**
  * Geocode via Open-Meteo (keyless, CORS-friendly).
+ * Requests enough results so same-named places (e.g. Bryn Mawr, PA) can be distinguished.
  * @param {string} query
  * @param {AbortSignal} [signal]
+ * @param {{ count?: number }} [opts]
  */
-export async function geocodeOpenMeteo(query, signal) {
+export async function geocodeOpenMeteo(query, signal, opts = {}) {
   const q = query.trim();
   if (!q) return [];
+  const count = Math.min(Math.max(opts.count ?? 10, 1), 20);
   const url = new URL("https://geocoding-api.open-meteo.com/v1/search");
   url.searchParams.set("name", q);
-  url.searchParams.set("count", "5");
+  url.searchParams.set("count", String(count));
   url.searchParams.set("language", "en");
   url.searchParams.set("format", "json");
   const res = await fetch(url.toString(), { signal, headers: { Accept: "application/json" } });
@@ -64,7 +75,9 @@ export async function geocodeOpenMeteo(query, signal) {
   const results = Array.isArray(data?.results) ? data.results : [];
   return results.map((r) => ({
     id: String(r.id),
-    name: [r.name, r.admin1, r.country_code].filter(Boolean).join(", "),
+    name: formatGeocodeLabel(r),
+    admin1: r.admin1 || null,
+    admin2: r.admin2 || null,
     lat: Number(r.latitude),
     lon: Number(r.longitude),
   }));

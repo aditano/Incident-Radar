@@ -25,6 +25,7 @@
  * @property {string} coverageLabel
  * @property {{ lat: number, lon: number }} center
  * @property {number} coverageRadiusMiles
+ * @property {number} [jurisdictionRadiusMiles] Tighter footprint for "covers your city" honesty checks
  * @property {string} typicalDelay
  * @property {string} termsUrl
  * @property {string} licenseNote
@@ -37,6 +38,7 @@
  * @property {string | null} fetchedAt ISO timestamp
  * @property {string | null} error
  * @property {boolean} activeForLocation
+ * @property {string | null} [newestRecordAt] ISO timestamp of newest known record for freshness copy
  */
 
 /**

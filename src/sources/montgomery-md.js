@@ -11,6 +11,8 @@ export const montgomeryMdCad = {
     coverageLabel: "Montgomery County, MD (DC suburbs)",
     center: { lat: 39.15, lon: -77.2 },
     coverageRadiusMiles: 30,
+    // Tighter than activation radius so downtown DC is not treated as "covered" by this county feed.
+    jurisdictionRadiusMiles: 16,
     typicalDelay: "Updated about 4 times daily",
     termsUrl: "https://data.montgomerycountymd.gov/Public-Safety/Police-Dispatched-Incidents/98cc-bc7d",
     licenseNote: "Public Domain (Montgomery County open data portal)",

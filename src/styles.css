@@ -354,6 +354,11 @@ a {
   color: var(--fire);
 }
 
+.source-card .freshness {
+  color: var(--muted);
+  font-style: italic;
+}
+
 .feed-header {
   display: flex;
   justify-content: space-between;
@@ -378,6 +383,15 @@ a {
   align-items: flex-start;
   padding: 0.7rem 0.75rem;
   border-bottom: 1px solid var(--line);
+}
+
+.incident-list .empty {
+  flex-direction: column;
+  color: var(--muted);
+}
+
+.incident-list .empty-actions {
+  margin-top: 0.35rem;
 }
 
 .incident-item {

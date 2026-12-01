@@ -2,9 +2,11 @@ import { distanceMiles } from "../geo.js";
 import { austinFire } from "./austin-fire.js";
 import { chicagoCrimes } from "./chicago-crimes.js";
 import { cincinnatiPolice } from "./cincinnati-police.js";
+import { dcMpdCrime } from "./dc-mpd-crime.js";
 import { montgomeryMdCad } from "./montgomery-md.js";
 import { nolaCfs } from "./nola-cfs.js";
 import { nwsAlerts } from "./nws-alerts.js";
+import { phillyCrime } from "./philly-crime.js";
 import { seattleFire } from "./seattle-fire.js";
 import { usgsQuakes } from "./usgs-quakes.js";
 
@@ -12,6 +14,8 @@ import { usgsQuakes } from "./usgs-quakes.js";
 export const adapters = [
   seattleFire,
   montgomeryMdCad,
+  phillyCrime,
+  dcMpdCrime,
   nolaCfs,
   austinFire,
   chicagoCrimes,

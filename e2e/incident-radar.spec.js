@@ -3,7 +3,27 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
-const shotDir = path.resolve(__dirname, "../artifacts/screenshots");
+const shotDir = path.resolve(__dirname, "../docs/screenshots");
+
+async function shot(page, name) {
+  await page.screenshot({
+    path: path.join(shotDir, name),
+    fullPage: true,
+    type: "jpeg",
+    quality: 52,
+  });
+}
+
+async function openAt(browser, { latitude, longitude }) {
+  const context = await browser.newContext({
+    ...iphoneContext(),
+    geolocation: { latitude, longitude },
+    permissions: ["geolocation"],
+  });
+  const page = await context.newPage();
+  await page.goto("./");
+  return { context, page };
+}
 
 test.describe("Incident Radar", () => {
   test("Seattle geolocation: map, markers from live data, filters", async ({ page, context }) => {
@@ -15,15 +35,14 @@ test.describe("Incident Radar", () => {
       "Incident Radar",
     );
 
-    // Wait for refresh against Seattle Fire open data.
     await expect(page.locator("#status-banner")).toContainText(/Seattle|Monitoring|No live/i, {
       timeout: 60_000,
     });
     await expect(page.locator("#source-status .source-card.active").filter({ hasText: /Seattle Real Time Fire/i })).toBeVisible({
       timeout: 60_000,
     });
+    await expect(page.locator("#source-status .freshness").first()).toBeVisible({ timeout: 60_000 });
 
-    // Markers or list items from live fetch (24h window usually has Seattle fire/EMS).
     await expect
       .poll(
         async () =>
@@ -34,13 +53,14 @@ test.describe("Incident Radar", () => {
       )
       .toBeGreaterThan(0);
 
-    await page.screenshot({ path: path.join(shotDir, "seattle-iphone-map.png"), fullPage: true });
+    await shot(page, "seattle-iphone-map.jpg");
 
-    // Radius filter still usable.
     await page.locator('[data-radius="10"]').click();
     await expect(page.locator('[data-radius="10"]')).toHaveAttribute("aria-pressed", "true");
     await page.locator('[data-category="other"]').click();
     await expect(page.locator('[data-category="other"]')).toHaveAttribute("aria-pressed", "false");
+    await expect(page.locator('[data-hours="168"]')).toBeVisible();
+    await expect(page.locator('[data-hours="720"]')).toBeVisible();
 
     const first = page.locator("#incident-list .incident-item").first();
     if (await first.count()) {
@@ -48,7 +68,118 @@ test.describe("Incident Radar", () => {
       await expect(page.locator("#detail-body")).toContainText(/Source:/i);
     }
 
-    await page.screenshot({ path: path.join(shotDir, "seattle-iphone-filtered.png"), fullPage: true });
+    await shot(page, "seattle-iphone-filtered.jpg");
+  });
+
+  test("Philadelphia activates Part I/II crime source", async ({ browser }) => {
+    const { context, page } = await openAt(browser, { latitude: 39.9526, longitude: -75.1652 });
+    await expect(page.locator("#status-banner")).toContainText(/Philadelphia|Monitoring/i, {
+      timeout: 60_000,
+    });
+    await expect(
+      page.locator("#source-status .source-card.active").filter({ hasText: /Philadelphia Part I\/II/i }),
+    ).toBeVisible({ timeout: 60_000 });
+    await expect(page.locator("#source-status .freshness").filter({ hasText: /newest record/i }).first()).toBeVisible();
+    await shot(page, "philadelphia-iphone.jpg");
+    await context.close();
+  });
+
+  test("Washington DC uses DC MPD feed and stays honest about Montgomery County", async ({ browser }) => {
+    const { context, page } = await openAt(browser, { latitude: 38.9072, longitude: -77.0369 });
+    await expect(page.locator("#status-banner")).toContainText(/Washington, DC|Monitoring/i, {
+      timeout: 60_000,
+    });
+    await expect(
+      page.locator("#source-status .source-card.active").filter({ hasText: /DC MPD Crime Incidents/i }),
+    ).toBeVisible({ timeout: 60_000 });
+    const banner = await page.locator("#status-banner").innerText();
+    // Must not imply Montgomery County alone is "your" DC coverage without naming DC feed.
+    expect(banner.toLowerCase()).toMatch(/washington, dc/);
+    await shot(page, "washington-dc-iphone.jpg");
+    await context.close();
+  });
+
+  test("Bryn Mawr search lists counties and can pick Main Line", async ({ browser }) => {
+    const context = await browser.newContext({
+      ...iphoneContext(),
+      geolocation: { latitude: 39.95, longitude: -75.16 },
+      permissions: [],
+    });
+    const page = await context.newPage();
+    await page.addInitScript(() => {
+      navigator.geolocation.getCurrentPosition = (_ok, err) => {
+        err({ code: 1, PERMISSION_DENIED: 1, message: "denied" });
+      };
+    });
+    await page.goto("./");
+    await expect(page.locator("#search-panel")).toBeVisible({ timeout: 30_000 });
+    await page.locator("#place-query").fill("Bryn Mawr, PA");
+    await page.locator("#btn-search").click();
+    await expect(page.locator("#search-results .search-result").first()).toBeVisible({ timeout: 30_000 });
+    const labels = await page.locator("#search-results .search-result").allTextContents();
+    expect(labels.some((t) => /Allegheny County/i.test(t))).toBeTruthy();
+    expect(labels.some((t) => /Montgomery County/i.test(t))).toBeTruthy();
+    await shot(page, "bryn-mawr-search.jpg");
+    const mainLine = page.locator("#search-results .search-result").filter({ hasText: /Montgomery County/i }).first();
+    await mainLine.click();
+    await expect(page.locator("#status-banner")).toContainText(/Bryn Mawr|Philadelphia|Monitoring|No open-data feed/i, {
+      timeout: 60_000,
+    });
+    await context.close();
+  });
+
+  test("Chicago shows freshness and widen option when 24h window is empty", async ({ browser }) => {
+    const { context, page } = await openAt(browser, { latitude: 41.8781, longitude: -87.6298 });
+    await expect(page.locator("#status-banner")).toContainText(/Chicago|Monitoring/i, { timeout: 60_000 });
+    await expect(
+      page.locator("#source-status .source-card.active").filter({ hasText: /Chicago Crimes/i }),
+    ).toBeVisible({ timeout: 60_000 });
+    await expect(
+      page
+        .locator("#source-status .source-card.active")
+        .filter({ hasText: /Chicago Crimes/i })
+        .locator(".freshness"),
+    ).toContainText(/newest record/i, { timeout: 60_000 });
+
+    // Hide nationwide "other" (NWS/USGS) so the empty local crime window is visible.
+    await page.locator('[data-category="other"]').click();
+    await expect(page.locator('[data-category="other"]')).toHaveAttribute("aria-pressed", "false");
+
+    const empty = page.locator("#incident-list .empty");
+    await expect(empty).toBeVisible({ timeout: 90_000 });
+    await expect(empty).toContainText(/newest record|Widen to 7 days|nothing inside the selected/i);
+    await shot(page, "chicago-freshness.jpg");
+
+    const widenBtn = page.getByRole("button", { name: /Widen to (7|30) days/i });
+    await expect(widenBtn).toBeVisible();
+    const label = await widenBtn.innerText();
+    await widenBtn.click();
+    if (/30/.test(label)) {
+      await expect(page.locator('[data-hours="720"]')).toHaveAttribute("aria-pressed", "true");
+    } else {
+      await expect(page.locator('[data-hours="168"]')).toHaveAttribute("aria-pressed", "true");
+    }
+    await context.close();
+  });
+
+  test("Boston and New York banners stay honest", async ({ browser }) => {
+    {
+      const { context, page } = await openAt(browser, { latitude: 42.3601, longitude: -71.0589 });
+      await expect(page.locator("#status-banner")).toContainText(/No live local police\/fire\/EMS|Nearest covered metro/i, {
+        timeout: 60_000,
+      });
+      await shot(page, "boston-iphone.jpg");
+      await context.close();
+    }
+    {
+      const { context, page } = await openAt(browser, { latitude: 40.7128, longitude: -74.006 });
+      await expect(page.locator("#status-banner")).toContainText(/No live local police\/fire\/EMS/i, {
+        timeout: 60_000,
+      });
+      await expect(page.locator("#status-banner")).toContainText(/Nearest covered metro/i);
+      await shot(page, "new-york-uncovered.jpg");
+      await context.close();
+    }
   });
 
   test("permission denied shows search fallback", async ({ browser }) => {
@@ -68,23 +199,17 @@ test.describe("Incident Radar", () => {
       timeout: 30_000,
     });
     await expect(page.locator("#search-panel")).toBeVisible();
-    await page.screenshot({ path: path.join(shotDir, "permission-denied.png"), fullPage: true });
+    await shot(page, "permission-denied.jpg");
     await context.close();
   });
 
   test("uncovered location shows nearest metro suggestion", async ({ browser }) => {
-    const context = await browser.newContext({
-      ...iphoneContext(),
-      geolocation: { latitude: 44.98, longitude: -93.27 }, // Minneapolis: no metro adapter
-      permissions: ["geolocation"],
-    });
-    const page = await context.newPage();
-    await page.goto("./");
+    const { context, page } = await openAt(browser, { latitude: 44.98, longitude: -93.27 });
     await expect(page.locator("#status-banner")).toContainText(/No live local police\/fire\/EMS/i, {
       timeout: 60_000,
     });
     await expect(page.locator("#status-banner")).toContainText(/Nearest covered metro/i);
-    await page.screenshot({ path: path.join(shotDir, "uncovered-minneapolis.png"), fullPage: true });
+    await shot(page, "uncovered-minneapolis.jpg");
     await context.close();
   });
 });
