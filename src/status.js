@@ -61,7 +61,19 @@ export function buildCoverageBanner({ label, lat, lon, metros, nearest = null })
       .map((m) => (m.meta.categories || []).join("/"))
       .filter(Boolean)
       .join(", ");
-    let text = `Monitoring ${labels} near ${place}.`;
+    const placeKey = String(place).toLowerCase();
+    const labelsCoverPlace = containing.some((m) => {
+      const coverage = String(m.meta.coverageLabel || "").toLowerCase();
+      return (
+        placeKey === coverage ||
+        coverage.startsWith(placeKey + ",") ||
+        coverage.startsWith(placeKey + " ") ||
+        placeKey.startsWith(coverage.split(",")[0].trim())
+      );
+    });
+    let text = labelsCoverPlace
+      ? `Monitoring ${labels}.`
+      : `Monitoring ${labels} for ${place}.`;
     if (kinds) text += ` Active kinds here: ${kinds}.`;
     if (nearbyOnly.length) {
       text += ` Also showing nearby jurisdiction data for ${nearbyOnly.map((m) => m.meta.coverageLabel).join(", ")}.`;
