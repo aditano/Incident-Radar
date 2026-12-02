@@ -2,7 +2,7 @@ import { buildDemoIncidents } from "./demo-data.js";
 import { dedupeById, filterByCategory, filterByRadius, filterByTime, sortByTimeDesc } from "./filters.js";
 import { geocodeOpenMeteo } from "./geo.js";
 import { MapView } from "./map-view.js";
-import { activeMetroAdapters, adapters, findNearestMetro } from "./sources/registry.js";
+import { activeMetroAdapters, adapters, CITY_SHORTCUTS, findNearestMetro } from "./sources/registry.js";
 import {
   buildCoverageBanner,
   buildEmptyFeedMessage,
@@ -52,9 +52,10 @@ export class App {
       searchResults: doc.getElementById("search-results"),
       placeQuery: doc.getElementById("place-query"),
       btnLocate: doc.getElementById("btn-locate"),
-      btnSearchToggle: doc.getElementById("btn-search-toggle"),
       btnSearch: doc.getElementById("btn-search"),
       btnDemo: doc.getElementById("btn-demo"),
+      cityChips: doc.getElementById("city-chips"),
+      cityShortcuts: doc.querySelector(".city-shortcuts"),
     };
 
     this.map = new MapView(doc.getElementById("map"), {
@@ -68,13 +69,6 @@ export class App {
     const { els, doc } = this;
 
     els.btnLocate.addEventListener("click", () => this.requestGeolocation());
-    els.btnSearchToggle.addEventListener("click", () => {
-      const open = els.searchPanel.hasAttribute("hidden");
-      if (open) els.searchPanel.removeAttribute("hidden");
-      else els.searchPanel.setAttribute("hidden", "");
-      els.btnSearchToggle.setAttribute("aria-expanded", String(open));
-      if (open) els.placeQuery.focus();
-    });
     els.btnSearch.addEventListener("click", () => this.runSearch());
     els.placeQuery.addEventListener("keydown", (e) => {
       if (e.key === "Enter") {
@@ -83,6 +77,14 @@ export class App {
       }
     });
     els.btnDemo.addEventListener("click", () => this.toggleDemo());
+    els.cityChips?.querySelectorAll("[data-city]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const id = btn.getAttribute("data-city");
+        const city = CITY_SHORTCUTS.find((c) => c.id === id);
+        if (!city) return;
+        this.setLocation(city.lat, city.lon, city.label);
+      });
+    });
 
     doc.querySelectorAll("[data-radius]").forEach((btn) => {
       btn.addEventListener("click", () => {
@@ -119,13 +121,14 @@ export class App {
 
   async start() {
     this.setBanner("Requesting your location…");
+    this.renderIdleCoverage();
     this.requestGeolocation();
   }
 
   requestGeolocation() {
     if (!navigator.geolocation) {
-      this.setBanner("Geolocation is not available. Search for a place instead.");
-      this.els.searchPanel.removeAttribute("hidden");
+      this.setBanner("Geolocation is not available. Search for a place or tap a covered city.");
+      this.renderIdleCoverage();
       return;
     }
     navigator.geolocation.getCurrentPosition(
@@ -135,14 +138,23 @@ export class App {
       (err) => {
         const msg =
           err.code === err.PERMISSION_DENIED
-            ? "Location permission denied. Search for a place, or turn on Demo mode."
-            : "Could not get your location. Search for a place instead.";
+            ? "Location permission denied. Tap a covered city, search, or turn on Demo mode."
+            : "Could not get your location. Tap a covered city or search for a place.";
         this.setBanner(msg);
-        this.els.searchPanel.removeAttribute("hidden");
-        this.els.btnSearchToggle.setAttribute("aria-expanded", "true");
+        this.renderIdleCoverage();
       },
       { enableHighAccuracy: false, timeout: 15000, maximumAge: 60_000 },
     );
+  }
+
+  renderIdleCoverage() {
+    const ul = this.els.sourceStatus;
+    ul.innerHTML = "";
+    const li = this.doc.createElement("li");
+    li.className = "source-card";
+    li.innerHTML =
+      "<strong>No area selected yet</strong><span>Tap Seattle, Austin, Philadelphia, or DC above for a real feed. Coverage kinds differ by city.</span>";
+    ul.appendChild(li);
   }
 
   async runSearch() {
@@ -185,11 +197,12 @@ export class App {
         this.state.lon = -122.33;
         this.state.label = "Demo location (Seattle)";
       }
-      this.setBanner("DEMO MODE: showing labeled sample data only. Not live.");
+      if (this.els.cityShortcuts) this.els.cityShortcuts.hidden = true;
+      this.setBanner("DEMO MODE: showing labeled sample data only. Not from open-data APIs.");
       this.stopRefresh();
       this.applyDemo();
     } else {
-      this.setBanner("Demo mode off. Loading live open data…");
+      this.setBanner("Demo mode off. Loading open-data feeds for this area…");
       this.refresh();
       this.scheduleRefresh();
     }
@@ -216,6 +229,7 @@ export class App {
     this.state.lat = lat;
     this.state.lon = lon;
     this.state.label = label;
+    if (this.els.cityShortcuts) this.els.cityShortcuts.hidden = true;
     this.map.setUserLocation(lat, lon, this.state.radiusMiles);
     if (this.state.demoMode) {
       this.applyDemo();
@@ -308,8 +322,13 @@ export class App {
       const li = this.doc.createElement("li");
       li.className = "source-card demo";
       li.innerHTML =
-        "<strong>Demo sample data</strong><span>Opt-in only. Not live. Not affiliated with any agency.</span>";
+        "<strong>Demo sample data</strong><span>Opt-in only. Not from open-data APIs. Not affiliated with any agency.</span>";
       ul.appendChild(li);
+      return;
+    }
+
+    if (!results.length && this.state.lat == null) {
+      this.renderIdleCoverage();
       return;
     }
 
@@ -330,9 +349,11 @@ export class App {
           : null;
       const li = this.doc.createElement("li");
       li.className = `source-card ${active ? "active" : "inactive"}`;
+      const kinds = (adapter.meta.categories || []).join(", ") || "unspecified";
       li.innerHTML = `
         <strong>${adapter.meta.name}</strong>
         <span>${adapter.meta.coverageLabel}</span>
+        <span>Kinds: ${escapeHtml(kinds)}</span>
         <span>Typical delay: ${adapter.meta.typicalDelay}</span>
         <span>${active ? `Active here · ${count} in window · fetched ${fetchedAt}` : "Not covering this location"}</span>
         ${freshness ? `<span class="freshness">${escapeHtml(freshness)}</span>` : ""}
@@ -349,11 +370,13 @@ export class App {
       const freshness = match.result.newestRecordAt
         ? formatRecordAge(match.result.newestRecordAt)
         : formatRecordAge(newestIncidentTime(match.result.incidents));
+      const kinds = (adapter.meta.categories || []).join(", ") || "unspecified";
       const li = this.doc.createElement("li");
       li.className = "source-card active";
       li.innerHTML = `
         <strong>${adapter.meta.name}</strong>
         <span>${adapter.meta.coverageLabel}</span>
+        <span>Kinds: ${escapeHtml(kinds)}</span>
         <span>Typical delay: ${adapter.meta.typicalDelay}</span>
         <span>${match.result.incidents.length} in window${match.result.error ? ` · Error: ${match.result.error}` : ""}</span>
         <span class="freshness">${escapeHtml(freshness)}</span>
