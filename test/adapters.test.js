@@ -2,7 +2,15 @@ import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import { classifyFireEms } from "../src/sources/http.js";
 import { normalizeIncident } from "../src/schema.js";
-import { activeMetroAdapters, findNearestMetro, metroAdapters } from "../src/sources/registry.js";
+import {
+  activeMetroAdapters,
+  CITY_SHORTCUTS,
+  findNearestMetro,
+  metroAdapters,
+} from "../src/sources/registry.js";
+import { austinFire } from "../src/sources/austin-fire.js";
+import { dcMpdCrime } from "../src/sources/dc-mpd-crime.js";
+import { phillyCrime } from "../src/sources/philly-crime.js";
 import { seattleFire } from "../src/sources/seattle-fire.js";
 
 describe("adapter helpers", () => {
@@ -19,6 +27,24 @@ describe("adapter helpers", () => {
       assert.ok(a.meta.center.lat);
       assert.ok(a.meta.coverageRadiusMiles > 0);
     }
+  });
+
+  it("documents city shortcut centers from adapter meta", () => {
+    assert.deepEqual(
+      CITY_SHORTCUTS.map((c) => c.id),
+      ["seattle", "austin", "philadelphia", "dc"],
+    );
+    assert.equal(CITY_SHORTCUTS[0].lat, seattleFire.meta.center.lat);
+    assert.equal(CITY_SHORTCUTS[1].lat, austinFire.meta.center.lat);
+    assert.equal(CITY_SHORTCUTS[2].lat, phillyCrime.meta.center.lat);
+    assert.equal(CITY_SHORTCUTS[3].lat, dcMpdCrime.meta.center.lat);
+  });
+
+  it("keeps metro kinds honest in adapter meta", () => {
+    assert.deepEqual(seattleFire.meta.categories, ["fire", "ems"]);
+    assert.deepEqual(austinFire.meta.categories, ["fire", "ems"]);
+    assert.deepEqual(phillyCrime.meta.categories, ["police"]);
+    assert.deepEqual(dcMpdCrime.meta.categories, ["police"]);
   });
 
   it("finds Seattle coverage and nearest metro from afar", () => {

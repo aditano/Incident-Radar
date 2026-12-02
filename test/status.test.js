@@ -34,6 +34,7 @@ const dcMpd = {
     center: { lat: 38.9072, lon: -77.0369 },
     coverageRadiusMiles: 20,
     jurisdictionRadiusMiles: 10,
+    categories: ["police"],
   },
 };
 
@@ -89,6 +90,7 @@ describe("buildCoverageBanner", () => {
       metros: [montgomery, dcMpd],
     });
     assert.match(banner, /Monitoring Washington, DC/i);
+    assert.match(banner, /Active kinds here/i);
   });
 
   it("keeps the uncovered nearest-metro suggestion when nothing is active", () => {
@@ -99,7 +101,7 @@ describe("buildCoverageBanner", () => {
       metros: [],
       nearest: { adapter: chicago, distanceMiles: 710 },
     });
-    assert.match(banner, /No live local police\/fire\/EMS/i);
+    assert.match(banner, /No local open-data incident source/i);
     assert.match(banner, /Chicago, IL/i);
   });
 });

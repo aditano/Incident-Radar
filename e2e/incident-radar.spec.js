@@ -26,7 +26,7 @@ async function openAt(browser, { latitude, longitude }) {
 }
 
 test.describe("Incident Radar", () => {
-  test("Seattle geolocation: map, markers from live data, filters", async ({ page, context }) => {
+  test("Seattle geolocation: map, markers from open data, filters", async ({ page, context }) => {
     await context.setGeolocation({ latitude: 47.61, longitude: -122.33 });
     await context.grantPermissions(["geolocation"]);
 
@@ -35,7 +35,7 @@ test.describe("Incident Radar", () => {
       "Incident Radar",
     );
 
-    await expect(page.locator("#status-banner")).toContainText(/Seattle|Monitoring|No live/i, {
+    await expect(page.locator("#status-banner")).toContainText(/Seattle|Monitoring|Active kinds/i, {
       timeout: 60_000,
     });
     await expect(page.locator("#source-status .source-card.active").filter({ hasText: /Seattle Real Time Fire/i })).toBeVisible({
@@ -165,7 +165,7 @@ test.describe("Incident Radar", () => {
   test("Boston and New York banners stay honest", async ({ browser }) => {
     {
       const { context, page } = await openAt(browser, { latitude: 42.3601, longitude: -71.0589 });
-      await expect(page.locator("#status-banner")).toContainText(/No live local police\/fire\/EMS|Nearest covered metro/i, {
+      await expect(page.locator("#status-banner")).toContainText(/No local open-data incident source|Nearest covered metro/i, {
         timeout: 60_000,
       });
       await shot(page, "boston-iphone.jpg");
@@ -173,7 +173,7 @@ test.describe("Incident Radar", () => {
     }
     {
       const { context, page } = await openAt(browser, { latitude: 40.7128, longitude: -74.006 });
-      await expect(page.locator("#status-banner")).toContainText(/No live local police\/fire\/EMS/i, {
+      await expect(page.locator("#status-banner")).toContainText(/No local open-data incident source/i, {
         timeout: 60_000,
       });
       await expect(page.locator("#status-banner")).toContainText(/Nearest covered metro/i);
@@ -182,7 +182,7 @@ test.describe("Incident Radar", () => {
     }
   });
 
-  test("permission denied shows search fallback", async ({ browser }) => {
+  test("permission denied shows search, city chips, and no Search place toggle", async ({ browser }) => {
     const context = await browser.newContext({
       ...iphoneContext(),
       geolocation: { latitude: 47.61, longitude: -122.33 },
@@ -195,17 +195,44 @@ test.describe("Incident Radar", () => {
       };
     });
     await page.goto("./");
-    await expect(page.locator("#status-banner")).toContainText(/permission denied|Search for a place/i, {
+    await expect(page.locator("#status-banner")).toContainText(/permission denied|covered city|Demo mode/i, {
       timeout: 30_000,
     });
     await expect(page.locator("#search-panel")).toBeVisible();
+    await expect(page.locator("#btn-search-toggle")).toHaveCount(0);
+    await expect(page.getByRole("button", { name: "Search place" })).toHaveCount(0);
+    await expect(page.locator("#city-chips .city-chip")).toHaveCount(4);
+    await expect(page.locator("#source-status")).toContainText(/No area selected yet|covered city/i);
     await shot(page, "permission-denied.jpg");
+    await context.close();
+  });
+
+  test("city chip loads a real Seattle feed without geolocation", async ({ browser }) => {
+    const context = await browser.newContext({
+      ...iphoneContext(),
+      permissions: [],
+    });
+    const page = await context.newPage();
+    await page.addInitScript(() => {
+      navigator.geolocation.getCurrentPosition = (_ok, err) => {
+        err({ code: 1, PERMISSION_DENIED: 1, message: "denied" });
+      };
+    });
+    await page.goto("./");
+    await page.locator('#city-chips [data-city="seattle"]').click();
+    await expect(page.locator("#status-banner")).toContainText(/Seattle|Monitoring|Active kinds/i, {
+      timeout: 60_000,
+    });
+    await expect(
+      page.locator("#source-status .source-card.active").filter({ hasText: /Seattle Real Time Fire/i }),
+    ).toBeVisible({ timeout: 60_000 });
+    await expect(page.locator("#source-status .source-card.active").filter({ hasText: /Kinds: fire, ems/i })).toBeVisible();
     await context.close();
   });
 
   test("uncovered location shows nearest metro suggestion", async ({ browser }) => {
     const { context, page } = await openAt(browser, { latitude: 44.98, longitude: -93.27 });
-    await expect(page.locator("#status-banner")).toContainText(/No live local police\/fire\/EMS/i, {
+    await expect(page.locator("#status-banner")).toContainText(/No local open-data incident source/i, {
       timeout: 60_000,
     });
     await expect(page.locator("#status-banner")).toContainText(/Nearest covered metro/i);
