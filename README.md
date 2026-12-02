@@ -1,56 +1,58 @@
 # Incident Radar
 
-Live local police, fire and EMS activity on a map, based on your browser location.
+Map nearby public open-data incidents in your browser. Coverage and freshness vary by source. Not every metro has police, fire, and EMS.
 
 **Status:** in progress / early version  
-**Live URL:** https://aditano.github.io/Incident-Radar/
+**Demo URL:** https://aditano.github.io/Incident-Radar/
 
-This is a pure static site. Your location stays in the browser and is only sent (rounded) as query parameters to the public open-data APIs needed for lookup. There is no application server and no API keys in this repository.
+This is a pure static site built with Vite, vanilla JavaScript, Leaflet, and OpenStreetMap tiles. There is no React. Your location stays in the browser and is only sent (rounded) as query parameters to the public open-data APIs needed for lookup. There is no application server and no API keys in this repository.
 
 ## What it does
 
-1. Asks for your location (Geolocation API), or lets you search for a place (Open-Meteo geocoding).
+1. Asks for your location (Geolocation API), or lets you search for a place (Open-Meteo geocoding), or tap a covered-city shortcut.
 2. Loads public incident feeds that cover that area through a pluggable adapter layer.
 3. Shows incidents on a Leaflet + OpenStreetMap map and in an accessible list/feed.
-4. Supports radius, time window (1h–30d, default 24h), and category filters, with auto-refresh about every 90 seconds.
-5. Shows per-source freshness and does not claim a city is covered when only a nearby jurisdiction feed is active.
+4. Supports radius, time window (1h to 30d, default 24h), and category filters, with auto-refresh about every 90 seconds.
+5. Shows per-source kinds and freshness. Does not claim a city is covered when only a nearby jurisdiction feed is active.
 
 **Not for emergencies. Call 911.** Data is public, delayed, and may be incomplete. Not affiliated with any agency.
 
-## Covered sources (verified with live fetches during development)
+## Covered sources (verified against adapters in this repo)
 
-| Adapter | Area | Kind | Freshness (observed / published) | Access |
+| Adapter | Area | Kind (from adapter) | Freshness (adapter / observed) | Access |
 | --- | --- | --- | --- | --- |
-| `seattle-fire` | Seattle, WA | Fire / EMS | ~5 minutes (portal) | Socrata, CORS `*`, no key |
-| `montgomery-md-cad` | Montgomery County, MD | Police dispatched incidents | ~4x daily (portal) | Socrata, public domain |
-| `philly-crime` | Philadelphia, PA | Part I/II crime incidents | ~hours (observed ~11h) | City of Philadelphia Carto SQL (`phl.carto.com` / OpenDataPhilly), CORS `*` |
-| `dc-mpd-crime` | Washington, DC | Crime incidents (last 30 days) | ~hours (observed ~12h) | DC GIS ArcGIS FeatureServer layer 39 (`FEEDS/MPD`), CORS reflects Origin |
-| `nola-cfs` | New Orleans, LA | Police calls for service | Often ~1 day behind | Socrata, CORS `*` |
-| `austin-fire` | Austin, TX | Fire incidents | Near real time | Socrata, CORS `*` |
-| `chicago-crimes` | Chicago, IL | Crime reports | Often several days (observed ~8.5d) | Socrata, CORS `*` |
-| `cincinnati-police` | Cincinnati, OH | Police CFS | Daily ~08:00 | Socrata, public domain |
-| `nws-alerts` | United States | Weather alerts | Near real time | api.weather.gov |
+| `seattle-fire` | Seattle, WA | Fire / EMS only (no police) | About 5 minutes (near real time) | Socrata, CORS `*`, no key |
+| `austin-fire` | Austin, TX | Fire / EMS only (no police) | Near real time | Socrata, CORS `*` |
+| `philly-crime` | Philadelphia, PA | Crime / police only | Often several hours (delayed, not live CAD) | City of Philadelphia Carto SQL (`phl.carto.com` / OpenDataPhilly), CORS `*` |
+| `dc-mpd-crime` | Washington, DC | Crime / police only | Often about half a day (delayed, not live CAD) | DC GIS ArcGIS FeatureServer layer 39 (`FEEDS/MPD`), CORS reflects Origin |
+| `montgomery-md-cad` | Montgomery County, MD | Police dispatched incidents | About 4x daily (portal) | Socrata, public domain |
+| `nola-cfs` | New Orleans, LA | Police calls for service | Often about 1 day behind | Socrata, CORS `*` |
+| `chicago-crimes` | Chicago, IL | Crime reports | Often several days (observed about 8.5d) | Socrata, CORS `*` |
+| `cincinnati-police` | Cincinnati, OH | Police CFS | Daily about 08:00 | Socrata, public domain |
+| `nws-alerts` | United States (nationwide) | Weather alerts | Near real time | api.weather.gov |
 | `usgs-quakes` | Worldwide (radius filtered) | Earthquakes | Minutes | USGS GeoJSON feed |
+
+Shortcuts in the UI load Seattle, Austin, Philadelphia, and DC so a visitor without geolocation can see a real feed immediately.
 
 If your area has no local adapter, the UI says so and suggests the nearest covered metro. Nationwide NWS / USGS feeds may still appear. When a nearby county/city feed activates outside its jurisdiction footprint, the banner states that the data is for that jurisdiction only.
 
 ### Terms and limits (summary)
 
-- City Socrata portals: open government data; no app token required for modest public use. Be polite (we refresh every ~90s and bound queries by time + bbox).
-- Philadelphia OpenDataPhilly / Carto SQL (`incidents_part1_part2`): City of Philadelphia open data; keyless SQL API, bbox + time bounded.
-- DC GIS MPD FeatureServer layer 39 (“Crime Incidents - Last 30 Days”): DC open data; keyless ArcGIS query with envelope + timestamp filter.
-- NWS API: U.S. government work; identify the application in `User-Agent` (we do).
+- City Socrata portals: open government data. No app token required for modest public use. Be polite (we refresh every ~90s and bound queries by time + bbox).
+- Philadelphia OpenDataPhilly / Carto SQL (`incidents_part1_part2`): City of Philadelphia open data. Keyless SQL API, bbox + time bounded.
+- DC GIS MPD FeatureServer layer 39 (“Crime Incidents - Last 30 Days”): DC open data. Keyless ArcGIS query with envelope + timestamp filter.
+- NWS API: U.S. government work. Identify the application in `User-Agent` (we do).
 - USGS feeds: U.S. government / public domain style terms.
-- Open-Meteo geocoding: free non-commercial / open use; no key. Result labels include county/admin2 when available.
-- OpenStreetMap tiles: [ODbL](https://www.openstreetmap.org/copyright); attribution required (shown on the map and in the footer).
+- Open-Meteo geocoding: free non-commercial / open use. No key. Result labels include county/admin2 when available.
+- OpenStreetMap tiles: [ODbL](https://www.openstreetmap.org/copyright). Attribution required (shown on the map and in the footer).
 
 We do **not** use PulsePoint, Broadcastify, or other unofficial / reverse-engineered private feeds.
 
-**Boston (not added):** CKAN datastore crime reports are PDDL and CORS-friendly, but when tested the newest rows *with coordinates* were about a month old (null-coordinate rows were newer). Skipped until geocoded freshness is clean inside a 7–30 day window.
+**Boston (not added):** CKAN datastore crime reports are PDDL and CORS-friendly, but when tested the newest rows *with coordinates* were about a month old (null-coordinate rows were newer). Skipped until geocoded freshness is clean inside a 7 to 30 day window.
 
 ## Demo mode
 
-Opt-in only via the **Demo mode** button. Sample incidents are clearly labeled and never mixed into live mode.
+Opt-in only via the **Demo mode** button. Sample incidents are clearly labeled and never mixed into open-data mode.
 
 ## Develop locally
 
@@ -103,7 +105,7 @@ No secrets are required for the current keyless sources.
 
 Playwright iPhone-sized runs (Chromium device profile) captured during verification:
 
-- [Seattle live map](docs/screenshots/seattle-iphone-map.jpg)
+- [Seattle map](docs/screenshots/seattle-iphone-map.jpg)
 - [Philadelphia](docs/screenshots/philadelphia-iphone.jpg)
 - [Washington DC](docs/screenshots/washington-dc-iphone.jpg)
 - [Bryn Mawr place search](docs/screenshots/bryn-mawr-search.jpg)

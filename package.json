@@ -2,7 +2,7 @@
   "name": "incident-radar",
   "version": "0.1.0",
   "private": true,
-  "description": "Local police, fire and EMS activity on a map from public open data",
+  "description": "Map public open-data incidents near you. Coverage and freshness vary by source.",
   "license": "GPL-3.0-or-later",
   "type": "module",
   "scripts": {

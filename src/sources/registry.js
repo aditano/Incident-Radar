@@ -25,6 +25,41 @@ export const adapters = [
 ];
 
 /**
+ * One-click city shortcuts for first load without geolocation.
+ * Coordinates match adapter meta centers verified in this repo.
+ */
+export const CITY_SHORTCUTS = Object.freeze([
+  {
+    id: "seattle",
+    label: "Seattle",
+    lat: seattleFire.meta.center.lat,
+    lon: seattleFire.meta.center.lon,
+    kind: "Fire / EMS",
+  },
+  {
+    id: "austin",
+    label: "Austin",
+    lat: austinFire.meta.center.lat,
+    lon: austinFire.meta.center.lon,
+    kind: "Fire / EMS",
+  },
+  {
+    id: "philadelphia",
+    label: "Philadelphia",
+    lat: phillyCrime.meta.center.lat,
+    lon: phillyCrime.meta.center.lon,
+    kind: "Crime / police",
+  },
+  {
+    id: "dc",
+    label: "Washington, DC",
+    lat: dcMpdCrime.meta.center.lat,
+    lon: dcMpdCrime.meta.center.lon,
+    kind: "Crime / police",
+  },
+]);
+
+/**
  * Local / metro sources used for "nearest covered area" suggestions.
  * Nationwide feeds are excluded so we do not claim the whole country is covered.
  */

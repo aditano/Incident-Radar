@@ -6,7 +6,7 @@
     <meta name="color-scheme" content="light dark" />
     <meta
       name="description"
-      content="Incident Radar shows nearby public police, fire and EMS activity on a map using open data. Not for emergencies."
+      content="Incident Radar maps public open-data incidents near you. Coverage and freshness vary by source. Not for emergencies."
     />
     <title>Incident Radar</title>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -23,22 +23,28 @@
     <header class="site-header">
       <div class="brand-block">
         <p class="brand">Incident Radar</p>
-        <p class="tagline">Public safety activity near you, from open data</p>
+        <p class="tagline">Open-data incidents on a map. Freshness depends on each source.</p>
       </div>
       <div class="header-actions">
         <button type="button" id="btn-locate" class="btn primary">Use my location</button>
-        <button type="button" id="btn-search-toggle" class="btn" aria-expanded="false" aria-controls="search-panel">
-          Search place
-        </button>
         <button type="button" id="btn-demo" class="btn demo" aria-pressed="false">Demo mode</button>
       </div>
     </header>
 
-    <div id="search-panel" class="search-panel" hidden>
+    <div id="search-panel" class="search-panel">
       <label for="place-query">City, neighborhood, or address</label>
       <div class="search-row">
-        <input id="place-query" type="search" autocomplete="off" placeholder="Example: Seattle, WA" />
+        <input id="place-query" type="search" autocomplete="off" placeholder="Search a place (example: Seattle, WA)" />
         <button type="button" id="btn-search" class="btn primary">Search</button>
+      </div>
+      <div class="city-shortcuts" aria-label="Covered city shortcuts">
+        <span class="city-shortcuts-label">Try a covered city</span>
+        <div class="chip-row" id="city-chips">
+          <button type="button" class="chip city-chip" data-city="seattle">Seattle</button>
+          <button type="button" class="chip city-chip" data-city="austin">Austin</button>
+          <button type="button" class="chip city-chip" data-city="philadelphia">Philadelphia</button>
+          <button type="button" class="chip city-chip" data-city="dc">DC</button>
+        </div>
       </div>
       <ul id="search-results" class="search-results" role="listbox" aria-label="Search results"></ul>
     </div>
@@ -48,8 +54,8 @@
     </aside>
 
     <section class="disclaimer" aria-label="Important disclaimer">
-      <strong>Not for emergencies.</strong> Call 911 for help. This site shows public open data that can be delayed,
-      incomplete, or wrong. It is not affiliated with any police, fire, or EMS agency.
+      <strong>Not for emergencies.</strong> Call 911 for help. Public open data only. Delayed and incomplete. Not
+      affiliated with any agency.
     </section>
 
     <main class="layout">
@@ -95,17 +101,17 @@
           </fieldset>
         </div>
 
-        <section class="coverage" aria-labelledby="coverage-heading">
-          <h2 id="coverage-heading">Coverage for this area</h2>
-          <ul id="source-status" class="source-status"></ul>
-        </section>
-
         <section class="feed" aria-labelledby="feed-heading">
           <div class="feed-header">
             <h2 id="feed-heading">Incidents</h2>
             <span id="incident-count" class="muted">0</span>
           </div>
           <ul id="incident-list" class="incident-list" tabindex="0"></ul>
+        </section>
+
+        <section class="coverage" aria-labelledby="coverage-heading">
+          <h2 id="coverage-heading">Coverage for this area</h2>
+          <ul id="source-status" class="source-status"></ul>
         </section>
       </section>
     </main>
