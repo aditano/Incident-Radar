@@ -88,9 +88,9 @@ npm run test:e2e         # Playwright against a local preview build
 
 ## GitHub Pages setup (for the maintainer)
 
-This PR includes `.github/workflows/pages.yml` using `actions/upload-pages-artifact` and `actions/deploy-pages`.
+Deploys from `.github/workflows/pages.yml` on pushes to `main` (and on manual `workflow_dispatch`). The workflow runs tests, builds the static site into `dist`, uploads that artifact with `actions/upload-pages-artifact`, and publishes it with `actions/deploy-pages`.
 
-After merge to `main`, enable Pages in repo settings:
+Enable Pages in the repository settings:
 
 1. **Settings → Pages**
 2. **Source:** GitHub Actions (not “Deploy from a branch”)
