@@ -1,5 +1,5 @@
 /**
- * Opt-in demo incidents only. Never mixed into live mode.
+ * Opt-in demo incidents only. Never mixed into open-data mode.
  * @returns {import('./types.js').Incident[]}
  */
 export function buildDemoIncidents(center = { lat: 47.61, lon: -122.33 }) {

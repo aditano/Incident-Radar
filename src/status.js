@@ -49,7 +49,7 @@ export function buildCoverageBanner({ label, lat, lon, metros, nearest = null })
     const nearestText = nearest
       ? ` Nearest covered metro: ${nearest.adapter.meta.coverageLabel} (about ${Math.round(nearest.distanceMiles)} mi).`
       : "";
-    return `No live local police/fire/EMS open-data source for your area yet.${nearestText} Nationwide weather and earthquake feeds may still appear.`;
+    return `No local open-data incident source for your area yet.${nearestText} Nationwide weather and earthquake feeds may still appear.`;
   }
 
   const containing = metros.filter((a) => locationInJurisdiction(a, lat, lon));
@@ -57,7 +57,12 @@ export function buildCoverageBanner({ label, lat, lon, metros, nearest = null })
 
   if (containing.length) {
     const labels = containing.map((m) => m.meta.coverageLabel).join(", ");
+    const kinds = containing
+      .map((m) => (m.meta.categories || []).join("/"))
+      .filter(Boolean)
+      .join(", ");
     let text = `Monitoring ${labels} near ${place}.`;
+    if (kinds) text += ` Active kinds here: ${kinds}.`;
     if (nearbyOnly.length) {
       text += ` Also showing nearby jurisdiction data for ${nearbyOnly.map((m) => m.meta.coverageLabel).join(", ")}.`;
     }
@@ -65,7 +70,7 @@ export function buildCoverageBanner({ label, lat, lon, metros, nearest = null })
   }
 
   const nearbyLabels = nearbyOnly.map((m) => m.meta.coverageLabel).join(", ");
-  return `No open-data feed for ${place} itself. Showing data for ${nearbyLabels} (that jurisdiction only — not your city). Nationwide weather and earthquake feeds may still appear.`;
+  return `No open-data feed for ${place} itself. Showing data for ${nearbyLabels} (that jurisdiction only, not your city). Nationwide weather and earthquake feeds may still appear.`;
 }
 
 /**
@@ -87,7 +92,7 @@ export function buildEmptyFeedMessage({ hours, demoMode, sourceSummaries, nowMs 
 
   const details = staleActives
     .map((s) => `${s.name}: ${formatRecordAge(s.newestRecordAt, nowMs)}`)
-    .join("; ");
+    .join(". ");
 
   const widen =
     hours < 168
@@ -96,7 +101,7 @@ export function buildEmptyFeedMessage({ hours, demoMode, sourceSummaries, nowMs 
         ? " Try the 30 day time window."
         : "";
 
-  return `Active sources have nothing inside the selected ${formatHoursLabel(hours)} window (${details}).${widen}`;
+  return `Active sources have nothing inside the selected ${formatHoursLabel(hours)} window. ${details}.${widen}`;
 }
 
 /**
