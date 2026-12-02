@@ -44,18 +44,22 @@ export const seattleFire = {
       const incidents = [];
       for (const row of rows) {
         const type = row.type || "Fire/EMS call";
-        const incident = normalizeIncident({
-          id: `seattle-fire:${row.incident_number || `${row.datetime}-${row.latitude}-${row.longitude}`}`,
-          category: classifyFireEms(type),
-          type,
-          time: row.datetime,
-          lat: row.latitude,
-          lon: row.longitude,
-          address: row.address || null,
-          source: this.meta.name,
-          url: `https://data.seattle.gov/resource/kzjm-xkqj.json?incident_number=${encodeURIComponent(row.incident_number || "")}`,
-          status: null,
-        });
+        // data.seattle.gov calendar_date values are Pacific wall time without an offset.
+        const incident = normalizeIncident(
+          {
+            id: `seattle-fire:${row.incident_number || `${row.datetime}-${row.latitude}-${row.longitude}`}`,
+            category: classifyFireEms(type),
+            type,
+            time: row.datetime,
+            lat: row.latitude,
+            lon: row.longitude,
+            address: row.address || null,
+            source: this.meta.name,
+            url: `https://data.seattle.gov/resource/kzjm-xkqj.json?incident_number=${encodeURIComponent(row.incident_number || "")}`,
+            status: null,
+          },
+          { assumeTimeZone: "America/Los_Angeles" },
+        );
         if (incident && distanceMiles(lat, lon, incident.lat, incident.lon) <= radiusMiles) {
           incidents.push(incident);
         }

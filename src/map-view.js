@@ -65,7 +65,7 @@ export class MapView {
       fillColor: "#0ea5e9",
       fillOpacity: 0.9,
     }).addTo(this.map);
-    this.userMarker.bindTooltip("Your location", { direction: "top" });
+    this.userMarker.bindTooltip("Selected location", { direction: "top" });
 
     this.radiusCircle = L.circle([lat, lon], {
       radius: radiusMiles * 1609.344,

@@ -105,16 +105,24 @@ No secrets are required for the current keyless sources.
 
 Playwright iPhone-sized runs (Chromium device profile) captured during verification:
 
-- [Seattle map](docs/screenshots/seattle-iphone-map.jpg)
-- [Philadelphia](docs/screenshots/philadelphia-iphone.jpg)
-- [Washington DC](docs/screenshots/washington-dc-iphone.jpg)
-- [Bryn Mawr place search](docs/screenshots/bryn-mawr-search.jpg)
-- [Chicago stale-window honesty](docs/screenshots/chicago-freshness.jpg)
-- [Boston](docs/screenshots/boston-iphone.jpg)
-- [New York uncovered](docs/screenshots/new-york-uncovered.jpg)
-- [Permission denied / search fallback](docs/screenshots/permission-denied.jpg)
-- [Uncovered location (Minneapolis)](docs/screenshots/uncovered-minneapolis.jpg)
+![Seattle map](docs/screenshots/seattle-iphone-map.jpg)
+
+![Philadelphia](docs/screenshots/philadelphia-iphone.jpg)
+
+![Washington DC](docs/screenshots/washington-dc-iphone.jpg)
+
+![Bryn Mawr place search](docs/screenshots/bryn-mawr-search.jpg)
+
+![Chicago stale-window honesty](docs/screenshots/chicago-freshness.jpg)
+
+![Boston uncovered area](docs/screenshots/boston-iphone.jpg)
+
+![New York uncovered](docs/screenshots/new-york-uncovered.jpg)
+
+![Permission denied / search fallback](docs/screenshots/permission-denied.jpg)
+
+![Uncovered location (Minneapolis)](docs/screenshots/uncovered-minneapolis.jpg)
 
 ## License
 
-GPL v3 (see [LICENSE](./LICENSE)). Footer and docs say GPL v3, not MIT.
+GPL-3.0 (see [LICENSE](./LICENSE)).

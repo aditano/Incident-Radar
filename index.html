@@ -34,7 +34,7 @@
     <div id="search-panel" class="search-panel">
       <label for="place-query">City, neighborhood, or address</label>
       <div class="search-row">
-        <input id="place-query" type="search" autocomplete="off" placeholder="Search a place (example: Seattle, WA)" />
+        <input id="place-query" type="search" autocomplete="off" placeholder="City or address" />
         <button type="button" id="btn-search" class="btn primary">Search</button>
       </div>
       <div class="city-shortcuts" aria-label="Covered city shortcuts">
@@ -65,6 +65,13 @@
           <span id="last-updated">Last updated: never</span>
           <span id="refresh-state"></span>
         </div>
+        <ul class="map-legend" aria-label="Map legend">
+          <li><span class="legend-swatch center" aria-hidden="true"></span> Selected location</li>
+          <li><span class="legend-swatch police" aria-hidden="true"></span> Police</li>
+          <li><span class="legend-swatch fire" aria-hidden="true"></span> Fire</li>
+          <li><span class="legend-swatch ems" aria-hidden="true"></span> EMS</li>
+          <li><span class="legend-swatch other" aria-hidden="true"></span> Other</li>
+        </ul>
       </section>
 
       <section class="side-panel" aria-label="Controls and incident feed">
@@ -101,17 +108,17 @@
           </fieldset>
         </div>
 
+        <section class="coverage" aria-labelledby="coverage-heading">
+          <h2 id="coverage-heading">Coverage for this area</h2>
+          <ul id="source-status" class="source-status"></ul>
+        </section>
+
         <section class="feed" aria-labelledby="feed-heading">
           <div class="feed-header">
             <h2 id="feed-heading">Incidents</h2>
             <span id="incident-count" class="muted">0</span>
           </div>
           <ul id="incident-list" class="incident-list" tabindex="0"></ul>
-        </section>
-
-        <section class="coverage" aria-labelledby="coverage-heading">
-          <h2 id="coverage-heading">Coverage for this area</h2>
-          <ul id="source-status" class="source-status"></ul>
         </section>
       </section>
     </main>

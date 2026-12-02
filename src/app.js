@@ -197,7 +197,7 @@ export class App {
         this.state.lon = -122.33;
         this.state.label = "Demo location (Seattle)";
       }
-      if (this.els.cityShortcuts) this.els.cityShortcuts.hidden = true;
+      this.syncCityChipSelection();
       this.setBanner("DEMO MODE: showing labeled sample data only. Not from open-data APIs.");
       this.stopRefresh();
       this.applyDemo();
@@ -222,14 +222,14 @@ export class App {
     this.map.setUserLocation(this.state.lat, this.state.lon, this.state.radiusMiles);
     this.renderSourceStatus(true);
     this.renderIncidents();
-    this.els.lastUpdated.textContent = `Last updated: ${this.state.lastUpdated.toLocaleTimeString()}`;
+    this.els.lastUpdated.textContent = `Last updated: ${formatLocalClock(this.state.lastUpdated)}`;
   }
 
   setLocation(lat, lon, label) {
     this.state.lat = lat;
     this.state.lon = lon;
     this.state.label = label;
-    if (this.els.cityShortcuts) this.els.cityShortcuts.hidden = true;
+    this.syncCityChipSelection();
     this.map.setUserLocation(lat, lon, this.state.radiusMiles);
     if (this.state.demoMode) {
       this.applyDemo();
@@ -237,6 +237,20 @@ export class App {
     }
     this.refresh();
     this.scheduleRefresh();
+  }
+
+  syncCityChipSelection() {
+    if (!this.els.cityChips) return;
+    const match = CITY_SHORTCUTS.find(
+      (c) =>
+        this.state.lat != null &&
+        Math.abs(c.lat - this.state.lat) < 0.02 &&
+        Math.abs(c.lon - this.state.lon) < 0.02,
+    );
+    this.els.cityChips.querySelectorAll("[data-city]").forEach((btn) => {
+      const selected = match != null && btn.getAttribute("data-city") === match.id;
+      btn.setAttribute("aria-pressed", String(selected));
+    });
   }
 
   onFilterChange() {
@@ -306,7 +320,7 @@ export class App {
     this.state.lastUpdated = new Date();
     this.state.loading = false;
     this.els.refreshState.textContent = `Auto-refresh every ${REFRESH_MS / 1000}s`;
-    this.els.lastUpdated.textContent = `Last updated: ${this.state.lastUpdated.toLocaleTimeString()}`;
+    this.els.lastUpdated.textContent = `Last updated: ${formatLocalClock(this.state.lastUpdated)}`;
     this.renderSourceStatus(false, results);
     this.renderIncidents();
   }
@@ -340,15 +354,17 @@ export class App {
       const err = match?.result.error;
       const count = match?.result.incidents?.length ?? 0;
       const fetchedAt = match?.result.fetchedAt
-        ? new Date(match.result.fetchedAt).toLocaleTimeString()
+        ? formatLocalClock(match.result.fetchedAt)
         : "n/a";
-      const freshness = match?.result.newestRecordAt
-        ? formatRecordAge(match.result.newestRecordAt)
+      const newestAt = match?.result.newestRecordAt;
+      const freshness = newestAt
+        ? `${formatRecordAge(newestAt)} (${formatLocalClock(newestAt)})`
         : active
           ? "newest record age unknown"
           : null;
       const li = this.doc.createElement("li");
       li.className = `source-card ${active ? "active" : "inactive"}`;
+      if (!active) li.hidden = true;
       const kinds = (adapter.meta.categories || []).join(", ") || "unspecified";
       li.innerHTML = `
         <strong>${adapter.meta.name}</strong>
@@ -367,9 +383,10 @@ export class App {
       const match = results.find((r) => r.adapter.meta.id === id);
       if (!match) continue;
       const adapter = match.adapter;
-      const freshness = match.result.newestRecordAt
-        ? formatRecordAge(match.result.newestRecordAt)
-        : formatRecordAge(newestIncidentTime(match.result.incidents));
+      const newestAt = match.result.newestRecordAt || newestIncidentTime(match.result.incidents);
+      const freshness = newestAt
+        ? `${formatRecordAge(newestAt)} (${formatLocalClock(newestAt)})`
+        : formatRecordAge(null);
       const kinds = (adapter.meta.categories || []).join(", ") || "unspecified";
       const li = this.doc.createElement("li");
       li.className = "source-card active";
@@ -466,12 +483,11 @@ export class App {
       li.tabIndex = 0;
       li.setAttribute("role", "button");
       li.dataset.id = incident.id;
-      const when = new Date(incident.time);
       li.innerHTML = `
         <span class="badge">${incident.category}</span>
         <span class="item-main">
           <strong>${escapeHtml(incident.type)}</strong>
-          <span class="muted">${escapeHtml(incident.address || "No address")} · ${when.toLocaleString()}</span>
+          <span class="muted">${escapeHtml(incident.address || "No address")} · ${escapeHtml(formatLocalClock(incident.time))}</span>
         </span>
       `;
       const activate = () => this.selectIncident(incident.id);
@@ -498,7 +514,7 @@ export class App {
     this.els.detail.innerHTML = `
       <p><span class="badge">${incident.category}</span> <strong>${escapeHtml(incident.type)}</strong></p>
       <p>${escapeHtml(incident.address || "No address provided")}</p>
-      <p class="muted">${new Date(incident.time).toLocaleString()}</p>
+      <p class="muted">${escapeHtml(formatLocalClock(incident.time))}</p>
       <p class="muted">Source: ${escapeHtml(incident.source)}${incident.status ? ` · ${escapeHtml(incident.status)}` : ""}</p>
       ${
         incident.url
@@ -523,4 +539,14 @@ function escapeHtml(s) {
 
 function escapeAttr(s) {
   return escapeHtml(s).replaceAll("'", "&#39;");
+}
+
+/**
+ * Viewer-local clock with an explicit short zone label.
+ * @param {string | Date} value
+ */
+function formatLocalClock(value) {
+  const d = value instanceof Date ? value : new Date(value);
+  if (Number.isNaN(d.getTime())) return "time unknown";
+  return d.toLocaleString(undefined, { timeZoneName: "short" });
 }

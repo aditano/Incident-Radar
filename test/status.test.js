@@ -90,7 +90,28 @@ describe("buildCoverageBanner", () => {
       metros: [montgomery, dcMpd],
     });
     assert.match(banner, /Monitoring Washington, DC/i);
+    assert.doesNotMatch(banner, /near Washington, DC/i);
     assert.match(banner, /Active kinds here/i);
+  });
+
+  it("does not repeat the city when the coverage label already names it", () => {
+    const seattle = {
+      meta: {
+        id: "seattle-fire",
+        coverageLabel: "Seattle, WA",
+        center: { lat: 47.61, lon: -122.33 },
+        coverageRadiusMiles: 25,
+        categories: ["fire", "ems"],
+      },
+    };
+    const banner = buildCoverageBanner({
+      label: "Seattle",
+      lat: 47.61,
+      lon: -122.33,
+      metros: [seattle],
+    });
+    assert.equal(banner.startsWith("Monitoring Seattle, WA."), true);
+    assert.doesNotMatch(banner, /near Seattle/i);
   });
 
   it("keeps the uncovered nearest-metro suggestion when nothing is active", () => {

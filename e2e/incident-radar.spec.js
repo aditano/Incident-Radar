@@ -35,13 +35,15 @@ test.describe("Incident Radar", () => {
       "Incident Radar",
     );
 
-    await expect(page.locator("#status-banner")).toContainText(/Seattle|Monitoring|Active kinds/i, {
+    await expect(page.locator("#status-banner")).toContainText(/Monitoring Seattle, WA|Active kinds/i, {
       timeout: 60_000,
     });
+    await expect(page.locator("#status-banner")).not.toContainText(/near Seattle/i);
     await expect(page.locator("#source-status .source-card.active").filter({ hasText: /Seattle Real Time Fire/i })).toBeVisible({
       timeout: 60_000,
     });
     await expect(page.locator("#source-status .freshness").first()).toBeVisible({ timeout: 60_000 });
+    await expect(page.locator("#source-status .freshness").first()).toContainText(/hour|minute|less than/i);
 
     await expect
       .poll(
@@ -220,13 +222,18 @@ test.describe("Incident Radar", () => {
     });
     await page.goto("./");
     await page.locator('#city-chips [data-city="seattle"]').click();
-    await expect(page.locator("#status-banner")).toContainText(/Seattle|Monitoring|Active kinds/i, {
+    await expect(page.locator("#status-banner")).toContainText(/Monitoring Seattle, WA\./i, {
       timeout: 60_000,
     });
+    await expect(page.locator("#status-banner")).not.toContainText(/near Seattle/i);
+    await expect(page.locator("#city-chips")).toBeVisible();
+    await expect(page.locator('#city-chips [data-city="seattle"]')).toHaveAttribute("aria-pressed", "true");
     await expect(
       page.locator("#source-status .source-card.active").filter({ hasText: /Seattle Real Time Fire/i }),
     ).toBeVisible({ timeout: 60_000 });
     await expect(page.locator("#source-status .source-card.active").filter({ hasText: /Kinds: fire, ems/i })).toBeVisible();
+    await expect(page.locator("#source-status .freshness").first()).toBeVisible();
+    await expect(page.locator(".map-legend")).toContainText(/Selected location/i);
     await context.close();
   });
 
