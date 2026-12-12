@@ -31,6 +31,71 @@ export async function fetchJson(url, opts = {}) {
 }
 
 /**
+ * CKAN action API fetch. WPRDC omits Access-Control-Allow-Origin, so browsers use
+ * CKAN's supported JSONP `callback=` transport; Node/tests use ordinary fetch.
+ * @param {string} url
+ * @param {{ signal?: AbortSignal, timeoutMs?: number }} [opts]
+ */
+export async function fetchCkanJson(url, opts = {}) {
+  const canUseDomJsonp = typeof document !== "undefined" && typeof document.createElement === "function";
+  if (!canUseDomJsonp) {
+    return fetchJson(url, opts);
+  }
+  return fetchCkanJsonp(url, opts);
+}
+
+/**
+ * @param {string} url
+ * @param {{ signal?: AbortSignal, timeoutMs?: number }} [opts]
+ */
+function fetchCkanJsonp(url, opts = {}) {
+  const { signal, timeoutMs = 20000 } = opts;
+  return new Promise((resolve, reject) => {
+    if (signal?.aborted) {
+      reject(signal.reason instanceof Error ? signal.reason : new Error("Aborted"));
+      return;
+    }
+
+    const callbackName = `incidentRadarCkan_${Date.now()}_${Math.random().toString(36).slice(2, 10)}`;
+    const script = document.createElement("script");
+    let settled = false;
+
+    const cleanup = () => {
+      window.clearTimeout(timer);
+      if (signal) signal.removeEventListener("abort", onAbort);
+      delete globalThis[callbackName];
+      script.remove();
+    };
+
+    const fail = (err) => {
+      if (settled) return;
+      settled = true;
+      cleanup();
+      reject(err instanceof Error ? err : new Error(String(err)));
+    };
+
+    const onAbort = () => fail(signal?.reason instanceof Error ? signal.reason : new Error("Aborted"));
+    if (signal) signal.addEventListener("abort", onAbort, { once: true });
+
+    const timer = window.setTimeout(() => fail(new Error("Request timed out")), timeoutMs);
+
+    globalThis[callbackName] = (payload) => {
+      if (settled) return;
+      settled = true;
+      cleanup();
+      resolve(payload);
+    };
+
+    script.onerror = () => fail(new Error(`JSONP failed from ${new URL(url).hostname}`));
+    const target = new URL(url);
+    target.searchParams.set("callback", callbackName);
+    script.src = target.toString();
+    script.async = true;
+    document.head.appendChild(script);
+  });
+}
+
+/**
  * Build a Socrata $where clause for a time field and optional bbox.
  * @param {object} opts
  * @param {string} opts.timeField

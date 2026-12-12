@@ -7,6 +7,7 @@ import { montgomeryMdCad } from "./montgomery-md.js";
 import { nolaCfs } from "./nola-cfs.js";
 import { nwsAlerts } from "./nws-alerts.js";
 import { phillyCrime } from "./philly-crime.js";
+import { pittsburgh311 } from "./pittsburgh-311.js";
 import { seattleFire } from "./seattle-fire.js";
 import { usgsQuakes } from "./usgs-quakes.js";
 
@@ -20,6 +21,7 @@ export const adapters = [
   austinFire,
   chicagoCrimes,
   cincinnatiPolice,
+  pittsburgh311,
   nwsAlerts,
   usgsQuakes,
 ];
@@ -56,6 +58,13 @@ export const CITY_SHORTCUTS = Object.freeze([
     lat: dcMpdCrime.meta.center.lat,
     lon: dcMpdCrime.meta.center.lon,
     kind: "Crime / police",
+  },
+  {
+    id: "pittsburgh",
+    label: "Pittsburgh",
+    lat: pittsburgh311.meta.center.lat,
+    lon: pittsburgh311.meta.center.lon,
+    kind: "311 / civic",
   },
 ]);
 
