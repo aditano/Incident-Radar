@@ -32,12 +32,13 @@ describe("adapter helpers", () => {
   it("documents city shortcut centers from adapter meta", () => {
     assert.deepEqual(
       CITY_SHORTCUTS.map((c) => c.id),
-      ["seattle", "austin", "philadelphia", "dc"],
+      ["seattle", "austin", "philadelphia", "dc", "pittsburgh"],
     );
     assert.equal(CITY_SHORTCUTS[0].lat, seattleFire.meta.center.lat);
     assert.equal(CITY_SHORTCUTS[1].lat, austinFire.meta.center.lat);
     assert.equal(CITY_SHORTCUTS[2].lat, phillyCrime.meta.center.lat);
     assert.equal(CITY_SHORTCUTS[3].lat, dcMpdCrime.meta.center.lat);
+    assert.equal(CITY_SHORTCUTS[4].id, "pittsburgh");
   });
 
   it("keeps metro kinds honest in adapter meta", () => {

@@ -203,7 +203,7 @@ test.describe("Incident Radar", () => {
     await expect(page.locator("#search-panel")).toBeVisible();
     await expect(page.locator("#btn-search-toggle")).toHaveCount(0);
     await expect(page.getByRole("button", { name: "Search place" })).toHaveCount(0);
-    await expect(page.locator("#city-chips .city-chip")).toHaveCount(4);
+    await expect(page.locator("#city-chips .city-chip")).toHaveCount(5);
     await expect(page.locator("#source-status")).toContainText(/No area selected yet|covered city/i);
     await shot(page, "permission-denied.jpg");
     await context.close();
@@ -234,6 +234,32 @@ test.describe("Incident Radar", () => {
     await expect(page.locator("#source-status .source-card.active").filter({ hasText: /Kinds: fire, ems/i })).toBeVisible();
     await expect(page.locator("#source-status .freshness").first()).toBeVisible();
     await expect(page.locator(".map-legend")).toContainText(/Selected location/i);
+    await context.close();
+  });
+
+  test("city chip loads a real Pittsburgh 311 feed without geolocation", async ({ browser }) => {
+    const context = await browser.newContext({
+      ...iphoneContext(),
+      permissions: [],
+    });
+    const page = await context.newPage();
+    await page.addInitScript(() => {
+      navigator.geolocation.getCurrentPosition = (_ok, err) => {
+        err({ code: 1, PERMISSION_DENIED: 1, message: "denied" });
+      };
+    });
+    await page.goto("./");
+    await page.locator('#city-chips [data-city="pittsburgh"]').click();
+    await expect(page.locator("#status-banner")).toContainText(/Monitoring Pittsburgh, PA\./i, {
+      timeout: 60_000,
+    });
+    await expect(page.locator('#city-chips [data-city="pittsburgh"]')).toHaveAttribute("aria-pressed", "true");
+    await expect(
+      page.locator("#source-status .source-card.active").filter({ hasText: /Pittsburgh 311/i }),
+    ).toBeVisible({ timeout: 60_000 });
+    await expect(page.locator("#source-status .source-card.active").filter({ hasText: /Kinds: other, police/i })).toBeVisible();
+    await expect(page.locator("#source-status .freshness").first()).toBeVisible();
+    await shot(page, "pittsburgh-iphone.jpg");
     await context.close();
   });
 

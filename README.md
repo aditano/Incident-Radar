@@ -29,10 +29,11 @@ This is a pure static site built with Vite, vanilla JavaScript, Leaflet, and Ope
 | `nola-cfs` | New Orleans, LA | Police calls for service | Often about 1 day behind | Socrata, CORS `*` |
 | `chicago-crimes` | Chicago, IL | Crime reports | Often several days (observed about 8.5d) | Socrata, CORS `*` |
 | `cincinnati-police` | Cincinnati, OH | Police CFS | Daily about 08:00 | Socrata, public domain |
+| `pittsburgh-311` | Pittsburgh, PA (City of Pittsburgh / Allegheny) | 311 civic requests (some police-related subjects) | Streaming / near real time on WPRDC | WPRDC CKAN datastore (JSONP in browsers; portal omits `Access-Control-Allow-Origin`) |
 | `nws-alerts` | United States (nationwide) | Weather alerts | Near real time | api.weather.gov |
 | `usgs-quakes` | Worldwide (radius filtered) | Earthquakes | Minutes | USGS GeoJSON feed |
 
-Shortcuts in the UI load Seattle, Austin, Philadelphia, and DC so a visitor without geolocation can see a real feed immediately.
+Shortcuts in the UI load Seattle, Austin, Philadelphia, DC, and Pittsburgh so a visitor without geolocation can see a real feed immediately.
 
 If your area has no local adapter, the UI says so and suggests the nearest covered metro. Nationwide NWS / USGS feeds may still appear. When a nearby county/city feed activates outside its jurisdiction footprint, the banner states that the data is for that jurisdiction only.
 
@@ -41,6 +42,7 @@ If your area has no local adapter, the UI says so and suggests the nearest cover
 - City Socrata portals: open government data. No app token required for modest public use. Be polite (we refresh every ~90s and bound queries by time + bbox).
 - Philadelphia OpenDataPhilly / Carto SQL (`incidents_part1_part2`): City of Philadelphia open data. Keyless SQL API, bbox + time bounded.
 - DC GIS MPD FeatureServer layer 39 (“Crime Incidents - Last 30 Days”): DC open data. Keyless ArcGIS query with envelope + timestamp filter.
+- Pittsburgh 311 via WPRDC CKAN (`pittsburgh-311-data` / resource `5202679a-…`): City of Pittsburgh open data. Keyless datastore SQL, bbox + time bounded. The portal does not send CORS ACAO headers; browsers use CKAN’s supported JSONP `callback=` transport (verified live). Police blotter / fire ArcGIS mirrors on the city org were checked and are historical-only after the RMS cutover.
 - NWS API: U.S. government work. Identify the application in `User-Agent` (we do).
 - USGS feeds: U.S. government / public domain style terms.
 - Open-Meteo geocoding: free non-commercial / open use. No key. Result labels include county/admin2 when available.
@@ -110,6 +112,8 @@ Playwright iPhone-sized runs (Chromium device profile) captured during verificat
 ![Philadelphia](docs/screenshots/philadelphia-iphone.jpg)
 
 ![Washington DC](docs/screenshots/washington-dc-iphone.jpg)
+
+![Pittsburgh](docs/screenshots/pittsburgh-iphone.jpg)
 
 ![Bryn Mawr place search](docs/screenshots/bryn-mawr-search.jpg)
 

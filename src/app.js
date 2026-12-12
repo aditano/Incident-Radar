@@ -153,7 +153,7 @@ export class App {
     const li = this.doc.createElement("li");
     li.className = "source-card";
     li.innerHTML =
-      "<strong>No area selected yet</strong><span>Tap Seattle, Austin, Philadelphia, or DC above for a real feed. Coverage kinds differ by city.</span>";
+      "<strong>No area selected yet</strong><span>Tap Seattle, Austin, Philadelphia, DC, or Pittsburgh above for a real feed. Coverage kinds differ by city.</span>";
     ul.appendChild(li);
   }
 
